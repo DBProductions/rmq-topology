@@ -1,25 +1,10 @@
 import BaseComponent from './basecomponent'
 import ExchangeMessage from './messages/exchangemessage'
-
-/**
- * Creates an independent copy of a message so in-flight messages are not
- * affected by later publishes.
- *
- * @param {Object} message - message with headers and body
- * @returns {Object} cloned message
- */
-const cloneMessage = (message) => {
-  if (typeof structuredClone === 'function') {
-    try {
-      return structuredClone(message)
-    } catch (e) {}
-  }
-  try {
-    return JSON.parse(JSON.stringify(message))
-  } catch (e) {
-    return { headers: {}, body: {} }
-  }
-}
+import {
+  cloneMessage,
+  isNormalizedMessage,
+  normalizeMessage
+} from './messages/message'
 
 class Producer extends BaseComponent {
   /**
@@ -70,35 +55,6 @@ class Producer extends BaseComponent {
    * @param {Object} message - JSON message with headers and body
    */
   addMessageToExchange(exchange, routingKey, message) {
-    let msg = message
-    if (!msg) {
-      msg = {
-        headers: {},
-        body: {}
-      }
-    }
-    if (typeof structuredClone === 'function') {
-      msg = structuredClone(msg)
-    } else {
-      try {
-        msg = JSON.parse(JSON.stringify(msg))
-      } catch (e) {
-        msg = {
-          headers: {},
-          body: {}
-        }
-      }
-    }
-    if (
-      !msg.headers ||
-      typeof msg.headers !== 'object' ||
-      Array.isArray(msg.headers)
-    ) {
-      msg.headers = {}
-    }
-    if (msg.body === undefined || msg.body === null) {
-      msg.body = {}
-    }
     if (!this.exchangeWithRoutingKeyExists(exchange, routingKey)) {
       let index = 0
       while (Object.prototype.hasOwnProperty.call(this.publishes, index)) {
@@ -107,7 +63,7 @@ class Producer extends BaseComponent {
       this.publishes[index] = {
         exchange,
         routingKey,
-        message: msg
+        message: normalizeMessage(message)
       }
     }
   }
@@ -139,28 +95,19 @@ class Producer extends BaseComponent {
     this.spawnTime -= dt
     if (this.spawnTime < 0) {
       for (const key in this.publishes) {
-        if (!this.publishes[key].message) {
-          this.publishes[key].message = {
-            headers: {},
-            body: {}
-          }
+        const publish = this.publishes[key]
+        if (!isNormalizedMessage(publish.message)) {
+          publish.message = normalizeMessage(publish.message)
         }
-        if (
-          !this.publishes[key].message.headers ||
-          typeof this.publishes[key].message.headers !== 'object' ||
-          Array.isArray(this.publishes[key].message.headers)
-        ) {
-          this.publishes[key].message.headers = {}
-        }
-        const message = cloneMessage(this.publishes[key].message)
+        const message = cloneMessage(publish.message)
         message.headers['app-id'] = this.name
         message.headers['message-id'] = this.createUUID()
 
         new ExchangeMessage(
           this.x + this.width / 2,
           this.y + this.height / 2,
-          this.publishes[key].exchange,
-          this.publishes[key].routingKey,
+          publish.exchange,
+          publish.routingKey,
           message,
           undefined,
           undefined,

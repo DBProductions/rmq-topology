@@ -17,12 +17,25 @@ class Binding extends BaseComponent {
     this.destination = destination
     this.routingKey = routingKey
 
-    source.binding = this
-    destination.binding = this
-
     source.bindings.push(this)
     destination.bindings.push(this)
     this.setCoords()
+  }
+
+  /**
+   * Removes the binding from its source and destination actors.
+   */
+  remove() {
+    if (this.source && typeof this.source.removeBinding === 'function') {
+      this.source.removeBinding(this)
+    }
+    if (
+      this.destination &&
+      this.destination !== this.source &&
+      typeof this.destination.removeBinding === 'function'
+    ) {
+      this.destination.removeBinding(this)
+    }
   }
 
   /**

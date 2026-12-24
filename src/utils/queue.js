@@ -14,6 +14,7 @@ const displayQueue = (queue) => {
   document.querySelector('#queueNameField').value = ''
   document.querySelector('#queueMsgTtlField').value = ''
   document.querySelector('#queueMaxLengthField').value = ''
+  document.querySelector('#queueDlRoutingKey').value = ''
 
   const selectType = document.querySelector('#queueTypeField')
   selectType.options.length = 0
@@ -78,26 +79,34 @@ const sendQueueForm = (e) => {
   const maxLength = document.querySelector('#queueMaxLengthField').value
   let error = false
 
+  const queue = id ? globalThis.scene.getIdInScene(id) : null
+  const dlxExchange = globalThis.scene.getIdInScene(dlx)
+
   if (name === '') {
     error = 'Name is required.'
     document.querySelector('#queueErr').innerHTML = error
-  } else if (id) {
-    const queue = globalThis.scene.getIdInScene(id)
+  } else if (queue) {
     queue.name = name
     queue.type = type
     queue.msgTtl = msgTtl
     queue.maxLength = maxLength
-    queue.dlx = globalThis.scene.getIdInScene(dlx)
+    queue.dlx = dlxExchange
     queue.dlxrk = dlxrk
   } else {
     const queues = globalThis.scene.getObjectsInScene('Queue')
     const queueIndex = queues.findIndex((q) => q.name === name)
     if (queueIndex === -1) {
-      const Queue1 = new Queue(650, 30, name, type)
-      Queue1.addToScene(globalThis.scene)
-      Queue1.msgTtl = msgTtl
-      Queue1.dlx = globalThis.scene.getIdInScene(dlx)
-      Queue1.dlxrk = dlxrk
+      const newQueue = new Queue(
+        650,
+        30,
+        name,
+        type,
+        msgTtl,
+        dlxExchange,
+        dlxrk,
+        maxLength
+      )
+      newQueue.addToScene(globalThis.scene)
     } else {
       error = `Queue with name '${name}' already exists.`
       document.querySelector('#queueErr').innerHTML = error
@@ -111,6 +120,7 @@ const sendQueueForm = (e) => {
     document.querySelector('#queueNameField').value = ''
     document.querySelector('#queueMsgTtlField').value = ''
     document.querySelector('#queueMaxLengthField').value = ''
+    document.querySelector('#queueDlRoutingKey').value = ''
     document.querySelector('#queuePanel').classList.remove('panel-wrap-out')
   }
 }
@@ -127,7 +137,8 @@ const hideQueue = (e) => {
     '#queueIdField',
     '#queueNameField',
     '#queueMsgTtlField',
-    '#queueMaxLengthField'
+    '#queueMaxLengthField',
+    '#queueDlRoutingKey'
   ]
   settingsParams.forEach((p) => {
     document.querySelector(p).value = ''
@@ -149,9 +160,9 @@ const deleteQueueForm = (e) => {
   actor.consumers.forEach((consumer) => {
     consumer.removeQueue(actor)
   })
-  if (actor && actor.bindings) {
-    actor.bindings.forEach((binding) => {
-      binding.source.removeBinding(binding)
+  if (actor.bindings) {
+    actor.bindings.slice().forEach((binding) => {
+      binding.remove()
       globalThis.scene.removeActor(binding)
     })
   }

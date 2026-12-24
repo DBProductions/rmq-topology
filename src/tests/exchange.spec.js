@@ -142,13 +142,15 @@ describe('Exchange', () => {
     expect(ctx.lineTo).toHaveBeenCalledWith(altExchange.x, altExchange.y)
   })
 
-  it('should set this.binding to null when removing the active binding', () => {
+  it('should remove a binding from both endpoints', () => {
     const exchange2 = new Exchange(0, 0, 'ex2', 'direct')
     const queue2 = new Queue(0, 0, 'q2')
     const binding2 = new Binding(exchange2, queue2, 'rk')
-    exchange2.binding = binding2
-    exchange2.removeBinding(binding2)
-    expect(exchange2.binding).toBeNull()
+
+    binding2.remove()
+
+    expect(exchange2.bindings).toEqual([])
+    expect(queue2.bindings).toEqual([])
   })
 
   it('should remove one binding while keeping others', () => {

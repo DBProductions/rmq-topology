@@ -1,4 +1,5 @@
 import Producer from '../producer'
+import { cloneMessage } from '../messages/message'
 
 const AUTO_HEADERS = ['app-id', 'message-id']
 
@@ -256,17 +257,6 @@ const displayProducer = (producer) => {
         })
       })
     })
-  }
-}
-
-const cloneMessage = (msg) => {
-  if (typeof structuredClone === 'function') {
-    return structuredClone(msg)
-  }
-  try {
-    return JSON.parse(JSON.stringify(msg))
-  } catch (err) {
-    return { headers: {}, body: {} }
   }
 }
 

@@ -181,10 +181,7 @@ const deleteBindingForm = (e) => {
   const actor = globalThis.scene.getIdInScene(
     document.querySelector('#bindingIdField').value
   )
-  actor.source.removeBinding(actor)
-  if (actor.destination instanceof Exchange) {
-    actor.destination.removeBinding(actor)
-  }
+  actor.remove()
   globalThis.scene.removeActor(actor)
   globalThis.scene.render()
   document.querySelector('#bindingPanel').classList.remove('panel-wrap-out')

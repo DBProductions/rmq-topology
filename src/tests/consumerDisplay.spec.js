@@ -21,7 +21,7 @@ const makeCtx = () =>
     }
   )
 
-describe('consumer display repro', () => {
+describe('consumer message display', () => {
   it('logs arriving messages and renders them inline', () => {
     document.body.innerHTML = `
       <input type="checkbox" id="consumerShowMessagesToggle" checked>

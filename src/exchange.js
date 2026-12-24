@@ -56,17 +56,7 @@ class Exchange extends BaseComponent {
    * @param {Binding} binding - Binding object
    */
   removeBinding(binding) {
-    const bindingIndex = this.bindings.findIndex((c) => c === binding)
-    if (bindingIndex !== -1) {
-      if (this.bindings.length === 1) {
-        this.bindings = []
-      } else {
-        this.bindings.splice(bindingIndex, 1)
-      }
-      if (this.binding === binding) {
-        this.binding = null
-      }
-    }
+    this.bindings = this.bindings.filter((c) => c !== binding)
   }
 
   /**

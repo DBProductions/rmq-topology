@@ -2,8 +2,9 @@ import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
+import { fileURLToPath } from 'node:url'
 
-const ROOT = new URL('../public', import.meta.url).pathname
+const ROOT = fileURLToPath(new URL('../public', import.meta.url))
 const MIME = {
   '.html': 'text/html',
   '.js': 'application/javascript',
@@ -17,24 +18,48 @@ const MIME = {
   '.map': 'application/json'
 }
 
+const isInsideRoot = (filePath) => {
+  const relative = path.relative(ROOT, filePath)
+  return !relative.startsWith('..') && !path.isAbsolute(relative)
+}
+
+const resolvePublicFile = (rawUrl) => {
+  let urlPath
+  try {
+    urlPath = decodeURIComponent(rawUrl.split('?')[0])
+  } catch (e) {
+    return null
+  }
+  if (urlPath.includes('\0')) {
+    return null
+  }
+  const relativePath =
+    urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '')
+  const filePath = path.resolve(ROOT, relativePath)
+  return isInsideRoot(filePath) ? filePath : null
+}
+
 http
   .createServer((req, res) => {
-    let urlPath = decodeURIComponent(req.url.split('?')[0])
-    let filePath = path.join(ROOT, urlPath === '/' ? 'index.html' : urlPath)
-    filePath = path.normalize(filePath)
+    let filePath = resolvePublicFile(req.url)
 
-    if (!filePath.startsWith(ROOT)) {
+    if (!filePath) {
       res.writeHead(403)
       res.end()
       return
     }
 
-    // If path is a directory, serve index.html
+    // Resolve directories and ensure the final path stays inside ROOT
     if (fs.existsSync(filePath)) {
       const stats = fs.statSync(filePath)
       if (stats.isDirectory()) {
         filePath = path.join(filePath, 'index.html')
       }
+    }
+    if (!isInsideRoot(filePath)) {
+      res.writeHead(403)
+      res.end()
+      return
     }
 
     const ext = path.extname(filePath)

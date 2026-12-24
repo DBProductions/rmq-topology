@@ -3,6 +3,7 @@ import Exchange from '../exchange'
 import Consumer from '../consumer'
 import BindingMessage from '../messages/bindingmessage'
 import RejectMessage from '../messages/rejectmessage'
+import QueueMessage from '../messages/queuemessage'
 
 describe('Queue', () => {
   let queue
@@ -272,6 +273,72 @@ describe('Queue', () => {
     expect(queue.messages.length).toEqual(0)
     expect(scene.lostMessages).toEqual(1)
     vi.useRealTimers()
+  })
+
+  it('should keep fresh messages when multiple messages expire', () => {
+    vi.useFakeTimers()
+    const now = Date.now()
+    queue.addToScene(scene)
+    queue.msgTtl = 1000
+    const makeEntry = (id, ts) => ({
+      ts,
+      msg: new QueueMessage(0, 0, queue, null, undefined, {
+        headers: {},
+        body: { id }
+      })
+    })
+    queue.messages = [
+      makeEntry(0, now - 500),
+      makeEntry(1, now - 2000),
+      makeEntry(2, now - 2000),
+      makeEntry(3, now - 500)
+    ]
+
+    queue.update()
+
+    expect(queue.messages.map((entry) => entry.msg.message.body.id)).toEqual([
+      0, 3
+    ])
+    expect(scene.lostMessages).toEqual(2)
+    vi.useRealTimers()
+  })
+
+  it('should drop the oldest message when maxLength is exceeded', () => {
+    const maxLengthQueue = new Queue(0, 0, null, null, null, null, null, 2)
+    maxLengthQueue.addToScene(scene)
+    const makeMsg = (id) =>
+      new BindingMessage(0, 0, binding, '#123', 'rk', 0, {
+        headers: {},
+        body: { id }
+      })
+
+    maxLengthQueue.messageArrived(makeMsg(1))
+    maxLengthQueue.messageArrived(makeMsg(2))
+    maxLengthQueue.messageArrived(makeMsg(3))
+
+    expect(
+      maxLengthQueue.messages.map((entry) => entry.msg.message.body.id)
+    ).toEqual([2, 3])
+  })
+
+  it('should forward the dropped oldest message to the DLX with its color', () => {
+    const dlxQueue = new Queue(0, 0, 'q', null, null, exchange, null, 2)
+    dlxQueue.addToScene(scene)
+    const makeMsg = (id, color) =>
+      new BindingMessage(0, 0, binding, color, 'rk', 0, {
+        headers: {},
+        body: { id }
+      })
+
+    dlxQueue.messageArrived(makeMsg(1, '#111'))
+    dlxQueue.messageArrived(makeMsg(2, '#222'))
+    dlxQueue.messageArrived(makeMsg(3, '#333'))
+
+    const lastAdded = scene.addActor.mock.calls.at(-1)[0]
+    expect(lastAdded.constructor.name).toEqual('ExchangeMessage')
+    expect(lastAdded.message.body.id).toEqual(1)
+    expect(lastAdded.fillStyle).toEqual('#111')
+    expect(lastAdded.rejected).toBe(false)
   })
 
   it('should expire messages via update when msgTtl exceeded with DLX', () => {

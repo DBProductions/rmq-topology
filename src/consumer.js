@@ -1,5 +1,6 @@
 import BaseComponent from './basecomponent'
 import RejectMessage from './messages/rejectmessage'
+import { cloneMessage, createDefaultMessage } from './messages/message'
 
 class Consumer extends BaseComponent {
   /**
@@ -68,13 +69,9 @@ class Consumer extends BaseComponent {
       if (!this.messageLog) {
         this.messageLog = []
       }
-      let payload = { headers: {}, body: {} }
+      let payload = createDefaultMessage()
       if (msg && msg.message) {
-        try {
-          payload = JSON.parse(JSON.stringify(msg.message))
-        } catch (e) {
-          payload = msg.message
-        }
+        payload = cloneMessage(msg.message)
       }
       this.messageLog.push({
         ts: Date.now(),

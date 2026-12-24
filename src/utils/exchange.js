@@ -147,17 +147,11 @@ const deleteExchangeForm = (e) => {
   producers.forEach((producer) => {
     producer.removeExchange(exchange)
   })
-  const bindings = globalThis.scene.getObjectsInScene('Binding')
-  bindings.forEach((binding) => {
-    if (
-      exchangeId === binding.source.id ||
-      exchangeId === binding.destination.id
-    ) {
-      binding.source.removeBinding(binding)
-      globalThis.scene.removeActor(binding)
-    }
+  exchange.bindings.slice().forEach((binding) => {
+    binding.remove()
+    globalThis.scene.removeActor(binding)
   })
-  globalThis.scene.removeActor(globalThis.scene.getIdInScene(exchangeId))
+  globalThis.scene.removeActor(exchange)
   globalThis.scene.render()
   document.querySelector('#exchangePanel').classList.remove('panel-wrap-out')
 }

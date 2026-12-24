@@ -27,9 +27,8 @@ class Queue extends BaseComponent {
     this.msgTtl = ttl ?? ''
     this.dlx = dlx
     this.dlxrk = dlxrk || ''
-    this.maxLength = maxLength || ''
+    this.maxLength = maxLength ?? ''
     this.radius = 20
-    this.binding = null
     this.bindings = []
     this.consumers = []
     this.messages = []
@@ -82,6 +81,15 @@ class Queue extends BaseComponent {
         this.consumers = []
       }
     }
+  }
+
+  /**
+   * Removes a binding from the queue.
+   *
+   * @param {Binding} binding - Binding object
+   */
+  removeBinding(binding) {
+    this.bindings = this.bindings.filter((c) => c !== binding)
   }
 
   /**
@@ -165,18 +173,26 @@ class Queue extends BaseComponent {
           exchange
         ).addToScene(this.scene)
       }
-      // max-length
-      if (this.maxLength !== '' && this.maxLength < this.messages.length) {
-        this.messages.pop()
+      // max-length: drop the oldest message and forward it to the DLX
+      if (
+        this.maxLength !== '' &&
+        Number(this.maxLength) < this.messages.length
+      ) {
+        const dropped = this.messages.shift()
+        const droppedMsg = dropped && dropped.msg
         if (this.dlx) {
           new ExchangeMessage(
             this.x,
             this.y,
             this.dlx,
             this.dlxrk,
-            msg.message,
-            fillStyle
+            droppedMsg ? droppedMsg.message : msg.message,
+            undefined,
+            undefined,
+            droppedMsg ? droppedMsg.fillStyle : fillStyle
           ).addToScene(this.scene)
+        } else {
+          this.scene.lostMessages += 1
         }
       }
     }
@@ -184,32 +200,33 @@ class Queue extends BaseComponent {
   }
 
   update() {
-    if (this.msgTtl > 0) {
-      const now = Date.now()
-      const msgToRemove = []
-      this.messages.forEach((val, i) => {
-        if (now - val.ts >= this.msgTtl) {
-          msgToRemove.push(i)
-        }
-      })
-      msgToRemove.forEach((val) => {
+    const ttl = Number(this.msgTtl)
+    if (!(ttl > 0)) {
+      return
+    }
+    const now = Date.now()
+    const remaining = []
+    this.messages.forEach((val) => {
+      if (now - val.ts >= ttl) {
         if (this.dlx) {
           new ExchangeMessage(
             this.x,
             this.y,
             this.dlx,
             this.dlxrk,
-            this.messages[val].msg.message,
+            val.msg.message,
             undefined,
             undefined,
-            this.messages[val].msg.fillStyle
+            val.msg.fillStyle
           ).addToScene(this.scene)
         } else {
           this.scene.lostMessages += 1
         }
-        this.messages.splice(val, 1)
-      })
-    }
+      } else {
+        remaining.push(val)
+      }
+    })
+    this.messages = remaining
   }
 
   render() {
