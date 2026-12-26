@@ -1,4 +1,35 @@
 import Consumer from '../consumer'
+import {
+  clearFields,
+  closePanel,
+  getRadioValue,
+  openPanel,
+  populateSelect,
+  setRadioValue,
+  stopEvent
+} from './dom'
+
+const consumerFields = ['#consumerIdField', '#consumerNameField']
+
+/**
+ * Resets the consumer form to its default values.
+ */
+const resetConsumerForm = () => {
+  clearFields(consumerFields)
+  const consumesFrom = document.querySelector('#consumerConsumesFrom')
+  if (consumesFrom) {
+    consumesFrom.innerHTML = ''
+  }
+  const displayToggle = document.querySelector('#consumerShowMessagesToggle')
+  if (displayToggle) {
+    displayToggle.checked = false
+  }
+  setRadioValue('consumerMode', 'ack')
+  const deleteButton = document.querySelector('#deleteConsumerForm')
+  if (deleteButton) {
+    deleteButton.classList.add('hidden')
+  }
+}
 
 /**
  * Display the form to create or edit consumer component.
@@ -6,51 +37,27 @@ import Consumer from '../consumer'
  * @param {Consumer} consumer - Consumer object
  */
 const displayConsumer = (consumer) => {
-  document.querySelector('#deleteConsumerForm').classList.add('hidden')
-  document.querySelector('#consumerPanel').classList.add('panel-wrap-out')
-
-  document.querySelector('#consumerIdField').value = ''
-  document.querySelector('#consumerNameField').value = ''
-  document.querySelector('#consumerConsumesFrom').innerHTML = ''
-  const displayToggle = document.querySelector('#consumerShowMessagesToggle')
-  if (displayToggle) {
-    displayToggle.checked = false
-  }
+  resetConsumerForm()
+  openPanel('consumerPanel')
 
   const queues = globalThis.scene.getObjectsInScene('Queue')
   const selectSource = document.querySelector('#consumerConsumesFromSelect')
-  selectSource.options.length = 0
-  selectSource.options[selectSource.options.length] = new Option('---', 0)
-  Object.keys(queues).forEach((queue) => {
-    if (consumer && consumer.queues) {
-      const presentQueue = consumer.queues.findIndex(
-        (s) => s.id === queues[queue].id
-      )
-      if (presentQueue === -1) {
-        selectSource.options[selectSource.options.length] = new Option(
-          queues[queue].name,
-          queues[queue].id
+  const availableQueues =
+    consumer && consumer.queues
+      ? queues.filter(
+          (queue) => !consumer.queues.some((used) => used.id === queue.id)
         )
-      }
-    } else {
-      selectSource.options[selectSource.options.length] = new Option(
-        queues[queue].name,
-        queues[queue].id
-      )
-    }
-  })
+      : queues
+  populateSelect(selectSource, availableQueues, { placeholder: '---' })
 
   if (consumer) {
-    document.querySelector('#deleteConsumerForm').classList.remove('hidden')
+    const deleteButton = document.querySelector('#deleteConsumerForm')
+    if (deleteButton) {
+      deleteButton.classList.remove('hidden')
+    }
     document.querySelector('#consumerIdField').value = consumer.id
     document.querySelector('#consumerNameField').value = consumer.name
-
-    const modes = document.getElementsByName('consumerMode')
-    modes.forEach((val) => {
-      if (consumer.mode === val.value) {
-        val.checked = true
-      }
-    })
+    setRadioValue('consumerMode', consumer.mode || 'ack')
 
     const displayToggle = document.querySelector('#consumerShowMessagesToggle')
     if (displayToggle) {
@@ -68,8 +75,7 @@ const displayConsumer = (consumer) => {
     document.querySelector('#consumerConsumesFrom').innerHTML = queuesDom
     document.querySelectorAll('.queueDeleteLink').forEach((item) => {
       item.addEventListener('click', (e) => {
-        e.preventDefault()
-        e.stopPropagation()
+        stopEvent(e)
         e.target.parentNode.parentNode.remove()
       })
     })
@@ -82,13 +88,9 @@ const displayConsumer = (consumer) => {
  * @param {object} e - Event object
  */
 const hideConsumer = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
-  const settingsParams = ['#consumerIdField', '#consumerNameField']
-  settingsParams.forEach((p) => {
-    document.querySelector(p).value = ''
-  })
-  document.querySelector('#consumerPanel').classList.remove('panel-wrap-out')
+  stopEvent(e)
+  resetConsumerForm()
+  closePanel('consumerPanel')
 }
 
 /**
@@ -96,21 +98,13 @@ const hideConsumer = (e) => {
  * @param {object} e - Event object
  */
 const sendConsumerForm = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
+  stopEvent(e)
   const id = document.querySelector('#consumerIdField').value
   const name = document.querySelector('#consumerNameField').value
-  const modes = document.getElementsByName('consumerMode')
+  const mode = getRadioValue('consumerMode')
   const consumesFrom = document.querySelector(
     '#consumerConsumesFromSelect'
   ).value
-
-  let mode
-  modes.forEach((val) => {
-    if (val.checked) {
-      mode = val.value
-    }
-  })
 
   const displayToggle = document.querySelector('#consumerShowMessagesToggle')
   const showMessages = displayToggle ? displayToggle.checked : false
@@ -165,9 +159,8 @@ const sendConsumerForm = (e) => {
 
   globalThis.scene.render()
 
-  document.querySelector('#consumerIdField').value = ''
-  document.querySelector('#consumerNameField').value = ''
-  document.querySelector('#consumerPanel').classList.remove('panel-wrap-out')
+  resetConsumerForm()
+  closePanel('consumerPanel')
 }
 
 /**
@@ -176,8 +169,7 @@ const sendConsumerForm = (e) => {
  * @param {object} e - Event object
  */
 const deleteConsumerForm = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
+  stopEvent(e)
   const consumer = globalThis.scene.getIdInScene(
     document.querySelector('#consumerIdField').value
   )
@@ -187,7 +179,14 @@ const deleteConsumerForm = (e) => {
   })
   globalThis.scene.removeActor(consumer)
   globalThis.scene.render()
-  document.querySelector('#consumerPanel').classList.remove('panel-wrap-out')
+  resetConsumerForm()
+  closePanel('consumerPanel')
 }
 
-export { deleteConsumerForm, displayConsumer, hideConsumer, sendConsumerForm }
+export {
+  deleteConsumerForm,
+  displayConsumer,
+  hideConsumer,
+  resetConsumerForm,
+  sendConsumerForm
+}

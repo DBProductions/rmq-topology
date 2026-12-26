@@ -1,4 +1,39 @@
 import Queue from '../queue'
+import {
+  clearFields,
+  closePanel,
+  openPanel,
+  populateSelect,
+  stopEvent
+} from './dom'
+
+const queueFields = [
+  '#queueIdField',
+  '#queueNameField',
+  '#queueMsgTtlField',
+  '#queueMaxLengthField',
+  '#queueDlxSelect',
+  '#queueDlRoutingKey'
+]
+
+/**
+ * Resets the queue form to its default values.
+ */
+const resetQueueForm = () => {
+  clearFields(queueFields)
+  const typeSelect = document.querySelector('#queueTypeField')
+  if (typeSelect) {
+    typeSelect.value = 'quorum'
+  }
+  const err = document.querySelector('#queueErr')
+  if (err) {
+    err.innerHTML = ''
+  }
+  const deleteButton = document.querySelector('#deleteQueueForm')
+  if (deleteButton) {
+    deleteButton.classList.add('hidden')
+  }
+}
 
 /**
  * Display the form to create or edit queue component.
@@ -6,58 +41,32 @@ import Queue from '../queue'
  * @param {Queue} queue - Queue object
  */
 const displayQueue = (queue) => {
-  document.querySelector('#deleteQueueForm').classList.add('hidden')
-  document.querySelector('#queuePanel').classList.add('panel-wrap-out')
-
-  document.querySelector('#queueErr').innerHTML = ''
-  document.querySelector('#queueIdField').value = ''
-  document.querySelector('#queueNameField').value = ''
-  document.querySelector('#queueMsgTtlField').value = ''
-  document.querySelector('#queueMaxLengthField').value = ''
-  document.querySelector('#queueDlRoutingKey').value = ''
+  resetQueueForm()
+  openPanel('queuePanel')
 
   const selectType = document.querySelector('#queueTypeField')
-  selectType.options.length = 0
-  selectType.options[selectType.options.length] = new Option('quorum', 'quorum')
-  selectType.options[selectType.options.length] = new Option('stream', 'stream')
+  populateSelect(selectType, ['quorum', 'stream'])
 
-  let dlx = { id: null }
-  //let dlxrk = ''
   if (queue) {
-    document.querySelector('#deleteQueueForm').classList.remove('hidden')
+    const deleteButton = document.querySelector('#deleteQueueForm')
+    if (deleteButton) {
+      deleteButton.classList.remove('hidden')
+    }
     document.querySelector('#queueIdField').value = queue.id
     document.querySelector('#queueNameField').value = queue.name
     document.querySelector('#queueTypeField').value = queue.type
     document.querySelector('#queueMsgTtlField').value = queue.msgTtl
     document.querySelector('#queueMaxLengthField').value = queue.maxLength
     if (queue.dlx) {
-      dlx = queue.dlx
-      //dlxrk = queue.dlxrk
       document.querySelector('#queueDlRoutingKey').value = queue.dlxrk
     }
   }
 
   const exchanges = globalThis.scene.getObjectsInScene('Exchange')
   const selectDlx = document.querySelector('#queueDlxSelect')
-  selectDlx.options.length = 0
-  selectDlx.options[selectDlx.options.length] = new Option(
-    'Dead Letter Exchange',
-    0
-  )
-  Object.keys(exchanges).forEach((exchange) => {
-    if (dlx.id === exchanges[exchange].id) {
-      selectDlx.options[selectDlx.options.length] = new Option(
-        exchanges[exchange].name,
-        exchanges[exchange].id,
-        false,
-        true
-      )
-    } else {
-      selectDlx.options[selectDlx.options.length] = new Option(
-        exchanges[exchange].name,
-        exchanges[exchange].id
-      )
-    }
+  populateSelect(selectDlx, exchanges, {
+    placeholder: 'Dead Letter Exchange',
+    selectedId: queue && queue.dlx ? queue.dlx.id : null
   })
 }
 
@@ -67,8 +76,7 @@ const displayQueue = (queue) => {
  * @param {object} e - Event object
  */
 const sendQueueForm = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
+  stopEvent(e)
 
   const id = document.querySelector('#queueIdField').value
   const name = document.querySelector('#queueNameField').value
@@ -116,12 +124,8 @@ const sendQueueForm = (e) => {
   globalThis.scene.render()
 
   if (!error) {
-    document.querySelector('#queueIdField').value = ''
-    document.querySelector('#queueNameField').value = ''
-    document.querySelector('#queueMsgTtlField').value = ''
-    document.querySelector('#queueMaxLengthField').value = ''
-    document.querySelector('#queueDlRoutingKey').value = ''
-    document.querySelector('#queuePanel').classList.remove('panel-wrap-out')
+    resetQueueForm()
+    closePanel('queuePanel')
   }
 }
 
@@ -131,19 +135,9 @@ const sendQueueForm = (e) => {
  * @param {object} e - Event object
  */
 const hideQueue = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
-  const settingsParams = [
-    '#queueIdField',
-    '#queueNameField',
-    '#queueMsgTtlField',
-    '#queueMaxLengthField',
-    '#queueDlRoutingKey'
-  ]
-  settingsParams.forEach((p) => {
-    document.querySelector(p).value = ''
-  })
-  document.querySelector('#queuePanel').classList.remove('panel-wrap-out')
+  stopEvent(e)
+  resetQueueForm()
+  closePanel('queuePanel')
 }
 
 /**
@@ -152,8 +146,7 @@ const hideQueue = (e) => {
  * @param {object} e - Event object
  */
 const deleteQueueForm = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
+  stopEvent(e)
   const actor = globalThis.scene.getIdInScene(
     document.querySelector('#queueIdField').value
   )
@@ -168,7 +161,14 @@ const deleteQueueForm = (e) => {
   }
   globalThis.scene.removeActor(actor)
   globalThis.scene.render()
-  document.querySelector('#queuePanel').classList.remove('panel-wrap-out')
+  resetQueueForm()
+  closePanel('queuePanel')
 }
 
-export { deleteQueueForm, displayQueue, hideQueue, sendQueueForm }
+export {
+  deleteQueueForm,
+  displayQueue,
+  hideQueue,
+  resetQueueForm,
+  sendQueueForm
+}

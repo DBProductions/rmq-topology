@@ -1,10 +1,5 @@
-import {
-  displayForm,
-  findCircle,
-  findLine,
-  findPosition,
-  findSquare
-} from './common'
+import { findActorAt, findPosition } from './common'
+import { stopEvent } from './dom'
 
 import { displayProducer } from './producer'
 import { displayConsumer } from './consumer'
@@ -24,12 +19,10 @@ import Binding from '../binding'
  * @param {object} e - Event object
  */
 const mouseUpOnCanvas = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
+  stopEvent(e)
   if (!globalThis.timer.running) {
-    globalThis.scene.actors.map((obj) => {
+    globalThis.scene.actors.forEach((obj) => {
       obj.dragged = false
-      return true
     })
     globalThis.scene.render()
   }
@@ -41,8 +34,7 @@ const mouseUpOnCanvas = (e) => {
  * @param {object} e - Event object
  */
 const mouseDownOnCanvas = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
+  stopEvent(e)
   if (!globalThis.timer.running) {
     const ele = findPosition(e)
     if (ele) {
@@ -58,54 +50,37 @@ const mouseDownOnCanvas = (e) => {
  * @param {object} e - Event object
  */
 const mouseMoveOnCanvas = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
+  stopEvent(e)
   document.body.style.cursor = 'default'
   if (!globalThis.timer.running) {
     const mx = e.clientX - e.target.offsetLeft
     const my = e.clientY - e.target.offsetTop
 
-    const draggedActor = globalThis.scene.actors.filter(
-      (a) => a.dragged === true
-    )
-    if (draggedActor.length > 0) {
-      const actor = draggedActor[0]
+    const draggedActor = globalThis.scene.actors.find((a) => a.dragged === true)
+    if (draggedActor) {
       document.body.style.cursor = 'pointer'
-      if (actor instanceof Producer) {
-        actor.x = mx - actor.width / 2
-        actor.y = my - actor.height / 2
-      } else if (actor instanceof Consumer) {
-        actor.x = mx - actor.width / 2
-        actor.y = my - actor.height / 2
+      if (
+        draggedActor instanceof Producer ||
+        draggedActor instanceof Consumer
+      ) {
+        draggedActor.x = mx - draggedActor.width / 2
+        draggedActor.y = my - draggedActor.height / 2
       } else {
-        actor.x = mx
-        actor.y = my
+        draggedActor.x = mx
+        draggedActor.y = my
       }
-      if (actor.bindings) {
-        actor.bindings.forEach((binding) => binding.setCoords())
+      if (draggedActor.bindings) {
+        draggedActor.bindings.forEach((binding) => binding.setCoords())
       }
     } else {
       globalThis.scene.actors.forEach((val) => {
         val.hover = false
-        const foundProducerConsumer = findSquare(val, mx, my)
-        if (foundProducerConsumer) {
-          document.body.style.cursor = 'pointer'
-          val.hover = true
-        }
-        const foundExchangeQueue = findCircle(val, mx, my)
-        if (foundExchangeQueue) {
-          document.body.style.cursor = 'pointer'
-          val.hover = true
-        }
-
-        if (val instanceof Binding) {
-          const foundLine = findLine(val, mx, my)
-          if (foundLine) {
-            document.body.style.cursor = 'pointer'
-            val.hover = true
-          }
-        }
       })
+      const hovered = findActorAt(globalThis.scene.actors, mx, my, true)
+      if (hovered) {
+        document.body.style.cursor = 'pointer'
+        hovered.hover = true
+      }
     }
     globalThis.scene.render()
   }
@@ -117,11 +92,9 @@ const mouseMoveOnCanvas = (e) => {
  * @param {object} e - Event object
  */
 const clickOnCanvas = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
+  stopEvent(e)
   const ele = findPosition(e, true)
   if (ele) {
-    displayForm(ele.constructor.name)
     if (ele instanceof Producer) {
       displayProducer(ele)
     } else if (ele instanceof Exchange) {

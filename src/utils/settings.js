@@ -1,3 +1,5 @@
+import { clearFields, closePanel, openPanel, stopEvent } from './dom'
+
 const brokerDefaultSettings = {
   host: 'localhost',
   port: 5672,
@@ -9,6 +11,29 @@ const brokerDefaultSettings = {
     title: 'RabbitMQ',
     description: 'Broker description.',
     version: '0.0.1'
+  }
+}
+
+const settingsFields = [
+  '#settingsHost',
+  '#settingsPort',
+  '#settingsManagement',
+  '#settingsVHost',
+  '#settingsUsername',
+  '#settingsPassword',
+  '#settingsAsyncApiTitle',
+  '#settingsAsyncApiDescription',
+  '#settingsAsyncApiVersion'
+]
+
+/**
+ * Resets the settings form to its default values.
+ */
+const resetSettingsForm = () => {
+  clearFields(settingsFields)
+  const err = document.querySelector('#settingsErr')
+  if (err) {
+    err.innerHTML = ''
   }
 }
 
@@ -73,12 +98,10 @@ const changeSettingsTab = (e) => {
 
 /**
  * Display the form to edit settings.
- *
- * @param {Binding} binding - Binding object
  */
 const displaySettings = () => {
-  document.querySelector('#settingsPanel').classList.add('panel-wrap-out')
-  document.querySelector('#settingsErr').innerHTML = ''
+  openPanel('settingsPanel')
+  resetSettingsForm()
   const settings = getSettings()
   if (settings) {
     document.querySelector('#settingsHost').value = settings.host
@@ -102,8 +125,7 @@ const displaySettings = () => {
  * @param {object} e - Event object
  */
 const sendSettingsForm = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
+  stopEvent(e)
   const host = document.querySelector('#settingsHost').value
   let error = false
   if (host === '') {
@@ -124,7 +146,8 @@ const sendSettingsForm = (e) => {
         version: document.querySelector('#settingsAsyncApiVersion').value
       }
     })
-    hideSettings(e)
+    resetSettingsForm()
+    closePanel('settingsPanel')
   }
 }
 
@@ -134,23 +157,9 @@ const sendSettingsForm = (e) => {
  * @param {object} e - Event object
  */
 const hideSettings = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
-  const settingsParams = [
-    '#settingsHost',
-    '#settingsPort',
-    '#settingsManagement',
-    '#settingsVHost',
-    '#settingsUsername',
-    '#settingsPassword',
-    '#settingsAsyncApiTitle',
-    '#settingsAsyncApiDescription',
-    '#settingsAsyncApiVersion'
-  ]
-  settingsParams.forEach((p) => {
-    document.querySelector(p).value = ''
-  })
-  document.querySelector('#settingsPanel').classList.remove('panel-wrap-out')
+  stopEvent(e)
+  resetSettingsForm()
+  closePanel('settingsPanel')
 }
 
 export {
@@ -159,6 +168,7 @@ export {
   displaySettings,
   getSettings,
   hideSettings,
+  resetSettingsForm,
   sendSettingsForm,
   setSettings
 }

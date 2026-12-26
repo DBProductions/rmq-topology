@@ -1,4 +1,32 @@
 import Exchange from '../exchange'
+import {
+  clearFields,
+  closePanel,
+  openPanel,
+  populateSelect,
+  stopEvent
+} from './dom'
+
+const exchangeFields = ['#exchangeIdField', '#exchangeNameField']
+
+/**
+ * Resets the exchange form to its default values.
+ */
+const resetExchangeForm = () => {
+  clearFields(exchangeFields)
+  const typeSelect = document.querySelector('#exchangeTypeSelect')
+  if (typeSelect) {
+    typeSelect.value = 'direct'
+  }
+  const err = document.querySelector('#exchangeErr')
+  if (err) {
+    err.innerHTML = ''
+  }
+  const deleteButton = document.querySelector('#deleteExchangeForm')
+  if (deleteButton) {
+    deleteButton.classList.add('hidden')
+  }
+}
 
 /**
  * Displays the form to create or edit exchange component.
@@ -6,57 +34,27 @@ import Exchange from '../exchange'
  * @param {Exchange} exchange - Exchange object
  */
 const displayExchange = (exchange) => {
-  document.querySelector('#deleteExchangeForm').classList.add('hidden')
-  document.querySelector('#exchangePanel').classList.add('panel-wrap-out')
+  resetExchangeForm()
+  openPanel('exchangePanel')
 
-  const exchangeParams = [
-    '#exchangeErr',
-    '#exchangeIdField',
-    '#exchangeNameField',
-    '#exchangeAlternateSelect'
-  ]
-  exchangeParams.forEach((p) => {
-    document.querySelector(p).value = ''
-  })
-  document.querySelector('#exchangeTypeSelect').value = 'direct'
-  document.querySelector('#exchangeErr').innerHTML = ''
-
-  const selectSource = document.getElementById('exchangeAlternateSelect')
-  selectSource.options.length = 0
-  selectSource.options[selectSource.options.length] = new Option(
-    '- Alternate Exchange',
-    0
-  )
   const exchanges = globalThis.scene.getObjectsInScene('Exchange')
+  const selectSource = document.getElementById('exchangeAlternateSelect')
+  const choices = exchange
+    ? exchanges.filter((ex) => ex.id !== exchange.id)
+    : exchanges
+  populateSelect(selectSource, choices, {
+    placeholder: '- Alternate Exchange',
+    selectedId: exchange && exchange.alternate ? exchange.alternate.id : null
+  })
 
   if (exchange) {
-    Object.keys(exchanges).forEach((ex) => {
-      if (exchange.id !== exchanges[ex].id) {
-        let defaultSelected = false
-        let selected = false
-        if (exchange.alternate && exchanges[ex].id === exchange.alternate.id) {
-          defaultSelected = true
-          selected = true
-        }
-        selectSource.options[selectSource.options.length] = new Option(
-          exchanges[ex].name,
-          exchanges[ex].id,
-          defaultSelected,
-          selected
-        )
-      }
-    })
-    document.querySelector('#deleteExchangeForm').classList.remove('hidden')
+    const deleteButton = document.querySelector('#deleteExchangeForm')
+    if (deleteButton) {
+      deleteButton.classList.remove('hidden')
+    }
     document.querySelector('#exchangeIdField').value = exchange.id
     document.querySelector('#exchangeNameField').value = exchange.name
     document.querySelector('#exchangeTypeSelect').value = exchange.type
-  } else {
-    Object.keys(exchanges).forEach((ex) => {
-      selectSource.options[selectSource.options.length] = new Option(
-        exchanges[ex].name,
-        exchanges[ex].id
-      )
-    })
   }
 }
 
@@ -66,8 +64,7 @@ const displayExchange = (exchange) => {
  * @param {object} e - Event object
  */
 const sendExchangeForm = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
+  stopEvent(e)
 
   const id = document.querySelector('#exchangeIdField').value
   const name = document.querySelector('#exchangeNameField').value
@@ -80,9 +77,8 @@ const sendExchangeForm = (e) => {
     document.querySelector('#exchangeErr').innerHTML = error
   } else if (id) {
     const exchanges = globalThis.scene.getObjectsInScene('Exchange')
-    const exchangeIdIndex = exchanges.findIndex((e) => e.id === id)
-    const exchangeIndex = exchanges.findIndex((e) => e.name === name)
-    if (exchangeIndex === -1 || exchangeIdIndex !== -1) {
+    const duplicate = exchanges.some((ex) => ex.name === name && ex.id !== id)
+    if (!duplicate) {
       const exchange = globalThis.scene.getIdInScene(id)
       const alternateExchange = globalThis.scene.getIdInScene(alternate)
       exchange.name = name
@@ -108,10 +104,8 @@ const sendExchangeForm = (e) => {
   globalThis.scene.render()
 
   if (!error) {
-    document.querySelector('#exchangeIdField').value = ''
-    document.querySelector('#exchangeNameField').value = ''
-    document.querySelector('#exchangeTypeSelect').value = 'direct'
-    document.querySelector('#exchangePanel').classList.remove('panel-wrap-out')
+    resetExchangeForm()
+    closePanel('exchangePanel')
   }
 }
 
@@ -121,15 +115,9 @@ const sendExchangeForm = (e) => {
  * @param {object} e - Event object
  */
 const hideExchange = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
-  const exchangeParams = ['#exchangeIdField', '#exchangeNameField']
-  exchangeParams.forEach((p) => {
-    document.querySelector(p).value = ''
-  })
-  document.querySelector('#exchangeTypeSelect').value = 'direct'
-  document.querySelector('#exchangeErr').innerHTML = ''
-  document.querySelector('#exchangePanel').classList.remove('panel-wrap-out')
+  stopEvent(e)
+  resetExchangeForm()
+  closePanel('exchangePanel')
 }
 
 /**
@@ -139,8 +127,7 @@ const hideExchange = (e) => {
  * @param {object} e - Event object
  */
 const deleteExchangeForm = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
+  stopEvent(e)
   const exchangeId = document.querySelector('#exchangeIdField').value
   const exchange = globalThis.scene.getIdInScene(exchangeId)
   const producers = globalThis.scene.getObjectsInScene('Producer')
@@ -153,7 +140,14 @@ const deleteExchangeForm = (e) => {
   })
   globalThis.scene.removeActor(exchange)
   globalThis.scene.render()
-  document.querySelector('#exchangePanel').classList.remove('panel-wrap-out')
+  resetExchangeForm()
+  closePanel('exchangePanel')
 }
 
-export { deleteExchangeForm, displayExchange, hideExchange, sendExchangeForm }
+export {
+  deleteExchangeForm,
+  displayExchange,
+  hideExchange,
+  resetExchangeForm,
+  sendExchangeForm
+}

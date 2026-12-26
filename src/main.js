@@ -8,7 +8,8 @@
  *
  * @module main
  */
-import { createTopology, displayForm } from './utils/common'
+import { createTopology } from './utils/common'
+import { closeAllPanels, closePanel, stopEvent } from './utils/dom'
 
 import {
   clickOnCanvas,
@@ -57,9 +58,8 @@ canvas.addEventListener('mousemove', mouseMoveOnCanvas)
 canvas.addEventListener('click', clickOnCanvas)
 
 document.querySelector('#exampleTopology').addEventListener('change', (e) => {
-  e.preventDefault()
-  e.stopPropagation()
-  displayForm('')
+  stopEvent(e)
+  closeAllPanels()
   let restart = false
   if (globalThis.timer.running) {
     globalThis.timer.stop()
@@ -81,8 +81,7 @@ document.querySelector('#exampleTopology').addEventListener('change', (e) => {
 
 const animateBtn = document.querySelector('#animate')
 animateBtn.addEventListener('click', (e) => {
-  e.preventDefault()
-  e.stopPropagation()
+  stopEvent(e)
   if (globalThis.timer.running) {
     globalThis.timer.stop()
     animateBtn.innerHTML = '<i class="fas fa-play"></i> Start'
@@ -93,15 +92,12 @@ animateBtn.addEventListener('click', (e) => {
 })
 
 document.querySelector('#settings').addEventListener('click', (e) => {
-  e.preventDefault()
-  e.stopPropagation()
-  displayForm('settingsForm')
+  stopEvent(e)
   displaySettings()
 })
 
 document.querySelector('#copyBtn').addEventListener('click', async (e) => {
-  e.preventDefault()
-  e.stopPropagation()
+  stopEvent(e)
   try {
     await navigator.clipboard.writeText(
       document.querySelector('#ImExport').value
@@ -113,27 +109,24 @@ document.querySelector('#copyBtn').addEventListener('click', async (e) => {
 })
 
 document.querySelector('#cancelBtn').addEventListener('click', (e) => {
-  e.preventDefault()
-  e.stopPropagation()
-  document.querySelector('#imexportPanel').classList.remove('panel-wrap-out')
+  stopEvent(e)
+  closePanel('imexportPanel')
 })
 
 document.querySelector('#importBtn').addEventListener('click', (e) => {
-  e.preventDefault()
-  e.stopPropagation()
+  stopEvent(e)
   const importStr = document.querySelector('#ImExport').value
   try {
     const jsonStr = JSON.parse(importStr)
     createTopology(curCtx, jsonStr)
-    document.querySelector('#imexportPanel').classList.remove('panel-wrap-out')
+    closePanel('imexportPanel')
   } catch (e) {
     document.querySelector('#imexportErr').innerHTML = 'Parse error'
   }
 })
 
 document.querySelector('#importRmqBtn').addEventListener('click', (e) => {
-  e.preventDefault()
-  e.stopPropagation()
+  stopEvent(e)
   const importStr = document.querySelector('#ImExport').value
   try {
     const topologyStr = {
@@ -241,7 +234,7 @@ document.querySelector('#importRmqBtn').addEventListener('click', (e) => {
       }
     })
     createTopology(curCtx, topologyStr)
-    document.querySelector('#imexportPanel').classList.remove('panel-wrap-out')
+    closePanel('imexportPanel')
   } catch (e) {
     console.log(e)
     document.querySelector('#imexportErr').innerHTML = 'Parse error'

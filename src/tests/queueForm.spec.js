@@ -55,5 +55,8 @@ describe('queue form', () => {
     expect(queues[0]).toBeInstanceOf(Queue)
     expect(queues[0].msgTtl).toEqual('5000')
     expect(queues[0].maxLength).toEqual('3')
+    expect(document.querySelector('#queueNameField').value).toBe('')
+    expect(document.querySelector('#queueMsgTtlField').value).toBe('')
+    expect(document.querySelector('#queueMaxLengthField').value).toBe('')
   })
 })

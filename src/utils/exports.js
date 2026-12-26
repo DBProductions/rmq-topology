@@ -1,4 +1,4 @@
-import { displayForm } from "./common";
+import { openPanel } from "./dom";
 import { getSettings } from "./settings";
 import Exchange from "../exchange";
 
@@ -116,7 +116,7 @@ const exportTopology = (e) => {
   });
 
   document.querySelector("#ImExport").value = JSON.stringify(exports);
-  document.querySelector("#imexportPanel").classList.add("panel-wrap-out");
+  openPanel("imexportPanel");
 };
 
 /**
@@ -127,7 +127,7 @@ const exportTopology = (e) => {
 const exportCurl = (e) => {
   e.preventDefault();
   e.stopPropagation();
-  displayForm("imexportForm");
+  openPanel("imexportPanel");
   document.querySelector("#importBtn").classList.add("hidden");
   let generatedString = "";
   const brokerSettings = getSettings();
@@ -191,7 +191,7 @@ const exportCurl = (e) => {
     }
   });
   document.querySelector("#ImExport").value = generatedString;
-  document.querySelector("#imexportPanel").classList.add("panel-wrap-out");
+  openPanel("imexportPanel");
 };
 
 /**
@@ -202,7 +202,7 @@ const exportCurl = (e) => {
 const exportRabbitmqadmin = (e) => {
   e.preventDefault();
   e.stopPropagation();
-  displayForm("imexportForm");
+  openPanel("imexportPanel");
   document.querySelector("#importBtn").classList.add("hidden");
   let generatedString = "";
   const brokerSettings = getSettings();
@@ -262,7 +262,7 @@ const exportRabbitmqadmin = (e) => {
     }
   });
   document.querySelector("#ImExport").value = generatedString;
-  document.querySelector("#imexportPanel").classList.add("panel-wrap-out");
+  openPanel("imexportPanel");
 };
 
 /**
@@ -273,7 +273,7 @@ const exportRabbitmqadmin = (e) => {
 const exportTerraform = (e) => {
   e.preventDefault();
   e.stopPropagation();
-  displayForm("imexportForm");
+  openPanel("imexportPanel");
   document.querySelector("#importBtn").classList.add("hidden");
   let generatedString = "";
   const brokerSettings = getSettings();
@@ -384,7 +384,7 @@ EOF`;
 
   document.querySelector("#ImExport").value = generatedString;
   document.querySelector("#importBtn").classList.add("hidden");
-  document.querySelector("#imexportPanel").classList.add("panel-wrap-out");
+  openPanel("imexportPanel");
 };
 
 /**
@@ -395,7 +395,7 @@ EOF`;
 const exportAsyncApi = (e) => {
   e.preventDefault();
   e.stopPropagation();
-  displayForm("imexportForm");
+  openPanel("imexportPanel");
   document.querySelector("#importBtn").classList.add("hidden");
   let generatedString = "";
   const brokerSettings = getSettings();
@@ -655,7 +655,7 @@ components:
             description: The value of the message was sent.`;
 
   document.querySelector("#ImExport").value = generatedString;
-  document.querySelector("#imexportPanel").classList.add("panel-wrap-out");
+  openPanel("imexportPanel");
 };
 
 export {

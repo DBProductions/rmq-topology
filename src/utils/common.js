@@ -10,6 +10,7 @@ import { displayConsumer } from './consumer'
 import { displayExchange } from './exchange'
 import { displayQueue } from './queue'
 import { displayBinding } from './binding'
+import { closeAllPanels, stopEvent } from './dom'
 
 /**
  * Calculates the point on the line that's nearest to the mouse position.
@@ -139,33 +140,12 @@ const createTopology = (ctx, conf) => {
 }
 
 /**
- * Adds the CSS class to the selected one and remove it from all other ones.
- *
- * @param {string} form
- */
-const displayForm = (form) => {
-  const formsCollection = document.getElementsByTagName('form')
-  for (let i = 0; i < formsCollection.length; i += 1) {
-    document
-      .querySelector(`#${formsCollection[i].id}`)
-      .parentNode.parentNode.classList.remove('panel-wrap-out')
-    if (`${form.toLowerCase()}Form` === formsCollection[i].id) {
-      document
-        .querySelector(`#${formsCollection[i].id}`)
-        .parentNode.parentNode.classList.add('panel-wrap-out')
-    }
-  }
-}
-
-/**
  * Decides which component have to be displayed to get created.
  *
  * @param {object} e - Event object
  */
 const addNewComponent = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
-  displayForm(e.target.value)
+  stopEvent(e)
   switch (e.target.value) {
     case 'Producer':
       displayProducer()
@@ -183,6 +163,7 @@ const addNewComponent = (e) => {
       displayBinding()
       break
     default:
+      closeAllPanels()
       break
   }
   e.target.selectedIndex = 0
@@ -269,6 +250,30 @@ const findLine = (val, mx, my) => {
 }
 
 /**
+ * Finds the topmost actor at a position. Later actors in the list win, which
+ * matches the canvas rendering order.
+ *
+ * @param {object[]} actors - actors to test
+ * @param {number} mx - x position of the mouse
+ * @param {number} my - y position of the mouse
+ * @param {boolean} includeBindings - whether to test binding lines
+ * @returns {object} - undefined or the found actor
+ */
+const findActorAt = (actors, mx, my, includeBindings = false) => {
+  let found
+  actors.forEach((val) => {
+    const actor =
+      findSquare(val, mx, my) ||
+      findCircle(val, mx, my) ||
+      (includeBindings ? findLine(val, mx, my) : undefined)
+    if (actor) {
+      found = actor
+    }
+  })
+  return found
+}
+
+/**
  * Find the actor in the scene from the current mouse position.
  * @param {object} e - Event object
  * @param {*} line
@@ -277,30 +282,13 @@ const findLine = (val, mx, my) => {
 const findPosition = (e, line = false) => {
   const mx = e.clientX - e.target.offsetLeft
   const my = e.clientY - e.target.offsetTop
-  let obj
-  globalThis.scene.actors.forEach((val) => {
-    const foundProducerConsumer = findSquare(val, mx, my)
-    if (foundProducerConsumer) {
-      obj = foundProducerConsumer
-    }
-    const foundExchangeQueue = findCircle(val, mx, my)
-    if (foundExchangeQueue) {
-      obj = foundExchangeQueue
-    }
-    if (line) {
-      const foundLine = findLine(val, mx, my)
-      if (foundLine) {
-        obj = foundLine
-      }
-    }
-  })
-  return obj
+  return findActorAt(globalThis.scene.actors, mx, my, line)
 }
 
 export {
   addNewComponent,
   createTopology,
-  displayForm,
+  findActorAt,
   findCircle,
   findLine,
   findPosition,

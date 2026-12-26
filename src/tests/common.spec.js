@@ -1,5 +1,6 @@
 import {
   linepointNearestMouse,
+  findActorAt,
   findCircle,
   findSquare,
   findLine,
@@ -161,6 +162,40 @@ describe('findLine', () => {
     const b = new Binding(src, dest, 'rk')
     const result = findLine(b, 50, 1)
     expect(result).toBe(b)
+  })
+})
+
+describe('findActorAt', () => {
+  let exchange
+  let producer
+  let binding
+
+  beforeEach(() => {
+    exchange = new Exchange(100, 100, 'ex', 'direct')
+    producer = new Producer(80, 80, 'p')
+    const source = { x: 0, y: 0, bindings: [] }
+    const destination = { x: 200, y: 0, bindings: [] }
+    binding = new Binding(source, destination, 'rk')
+  })
+
+  it('finds actors and excludes bindings by default', () => {
+    expect(findActorAt([exchange], 100, 100)).toBe(exchange)
+    expect(findActorAt([producer], 90, 90)).toBe(producer)
+    expect(findActorAt([binding], 50, 1)).toBeUndefined()
+  })
+
+  it('includes bindings when requested', () => {
+    expect(findActorAt([binding], 50, 1, true)).toBe(binding)
+    expect(findActorAt([binding], 50, 50, true)).toBeUndefined()
+  })
+
+  it('returns the last matching actor in the list', () => {
+    expect(findActorAt([exchange, producer], 100, 100)).toBe(producer)
+    expect(findActorAt([producer, exchange], 100, 100)).toBe(exchange)
+  })
+
+  it('returns undefined when nothing is under the mouse', () => {
+    expect(findActorAt([exchange, producer], 900, 900, true)).toBeUndefined()
   })
 })
 

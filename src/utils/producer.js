@@ -1,7 +1,51 @@
 import Producer from '../producer'
 import { cloneMessage } from '../messages/message'
+import {
+  clearFields,
+  closePanel,
+  openPanel,
+  populateSelect,
+  stopEvent
+} from './dom'
 
 const AUTO_HEADERS = ['app-id', 'message-id']
+const producerFields = [
+  '#producerIdField',
+  '#producerNameField',
+  '#producerRoutingKeyField'
+]
+
+/**
+ * Resets the producer form to its default values.
+ */
+const resetProducerForm = () => {
+  clearFields([...producerFields, '#producerMsgHeaders', '#producerMsgBody'])
+  const publishTo = document.querySelector('#producerPublishTo')
+  if (publishTo) {
+    publishTo.innerHTML = ''
+  }
+  const err = document.querySelector('#producerErr')
+  if (err) {
+    err.innerHTML = ''
+  }
+  const customMsgToggle = document.querySelector('#producerCustomMsgToggle')
+  if (customMsgToggle) {
+    customMsgToggle.checked = false
+  }
+  const customMsgSection = document.querySelector('#producerCustomMsgSection')
+  if (customMsgSection) {
+    customMsgSection.classList.add('is-hidden')
+  }
+  const msgNote = document.querySelector('#producerMsgNote')
+  if (msgNote) {
+    msgNote.classList.add('is-hidden')
+    msgNote.textContent = ''
+  }
+  const deleteButton = document.querySelector('#deleteProducerForm')
+  if (deleteButton) {
+    deleteButton.classList.add('hidden')
+  }
+}
 
 /**
  * Removes the headers that the producer generates on every publish.
@@ -119,19 +163,8 @@ const escapeHtml = (value) =>
  * @param {Producer} producer - Producer object
  */
 const displayProducer = (producer) => {
-  document.querySelector('#deleteProducerForm').classList.add('hidden')
-  document.querySelector('#producerPanel').classList.add('panel-wrap-out')
-
-  const producerParams = [
-    '#producerIdField',
-    '#producerNameField',
-    '#producerRoutingKeyField'
-  ]
-  producerParams.forEach((p) => {
-    document.querySelector(p).value = ''
-  })
-  document.querySelector('#producerPublishTo').innerHTML = ''
-  document.querySelector('#producerErr').innerHTML = ''
+  resetProducerForm()
+  openPanel('producerPanel')
 
   const customMsgToggle = document.querySelector('#producerCustomMsgToggle')
   const customMsgSection = document.querySelector('#producerCustomMsgSection')
@@ -140,44 +173,26 @@ const displayProducer = (producer) => {
   const bodyInput = document.querySelector('#producerMsgBody')
 
   if (customMsgToggle) {
-    customMsgToggle.checked = false
     customMsgToggle.onchange = () => {
       if (customMsgSection) {
         customMsgSection.classList.toggle('is-hidden', !customMsgToggle.checked)
       }
     }
   }
-  if (customMsgSection) {
-    customMsgSection.classList.add('is-hidden')
-  }
-  if (msgNote) {
-    msgNote.classList.add('is-hidden')
-    msgNote.textContent = ''
-  }
-  if (headersInput) {
-    headersInput.value = ''
-  }
-  if (bodyInput) {
-    bodyInput.value = ''
-  }
 
   const exchanges = globalThis.scene.getObjectsInScene('Exchange')
 
   const selectSource = document.getElementById('producerPublishToSelect')
-  selectSource.options.length = 0
-  selectSource.options[selectSource.options.length] = new Option(
-    '- Exchanges',
-    0
-  )
-  Object.keys(exchanges).forEach((exchange) => {
-    selectSource.options[selectSource.options.length] = new Option(
-      exchanges[exchange].name,
-      exchanges[exchange].id
-    )
-  })
+  const populatePublishSelect = () => {
+    populateSelect(selectSource, exchanges, { placeholder: '- Exchanges' })
+  }
+  populatePublishSelect()
 
   if (producer) {
-    document.querySelector('#deleteProducerForm').classList.remove('hidden')
+    const deleteButton = document.querySelector('#deleteProducerForm')
+    if (deleteButton) {
+      deleteButton.classList.remove('hidden')
+    }
     document.querySelector('#producerIdField').value = producer.id
     document.querySelector('#producerNameField').value = producer.name
 
@@ -241,20 +256,9 @@ const displayProducer = (producer) => {
     document.querySelector('#producerPublishTo').innerHTML = exchangesDom
     document.querySelectorAll('.exchangeDeleteLink').forEach((item) => {
       item.addEventListener('click', (e) => {
-        e.preventDefault()
-        e.stopPropagation()
+        stopEvent(e)
         e.target.parentNode.parentNode.remove()
-        selectSource.options.length = 0
-        selectSource.options[selectSource.options.length] = new Option(
-          '- Exchanges',
-          0
-        )
-        Object.keys(exchanges).forEach((exchange) => {
-          selectSource.options[selectSource.options.length] = new Option(
-            exchanges[exchange].name,
-            exchanges[exchange].id
-          )
-        })
+        populatePublishSelect()
       })
     })
   }
@@ -266,8 +270,7 @@ const displayProducer = (producer) => {
  * @param {object} e - Event object
  */
 const sendProducerForm = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
+  stopEvent(e)
   const id = document.querySelector('#producerIdField').value
   const name = document.querySelector('#producerNameField').value
   const routingKey = document.querySelector('#producerRoutingKeyField').value
@@ -389,39 +392,8 @@ const sendProducerForm = (e) => {
   globalThis.scene.render()
 
   if (!error) {
-    const producerParams = [
-      '#producerIdField',
-      '#producerNameField',
-      '#producerRoutingKeyField'
-    ]
-    producerParams.forEach((p) => {
-      document.querySelector(p).value = ''
-    })
-    document.querySelector('#producerPublishTo').innerHTML = ''
-    if (errEl) {
-      errEl.innerHTML = ''
-    }
-    if (customMsgToggle) {
-      customMsgToggle.checked = false
-    }
-    const customMsgSection = document.querySelector('#producerCustomMsgSection')
-    if (customMsgSection) {
-      customMsgSection.classList.add('is-hidden')
-    }
-    const msgNote = document.querySelector('#producerMsgNote')
-    if (msgNote) {
-      msgNote.classList.add('is-hidden')
-      msgNote.textContent = ''
-    }
-    const headersInput = document.querySelector('#producerMsgHeaders')
-    const bodyInput = document.querySelector('#producerMsgBody')
-    if (headersInput) {
-      headersInput.value = ''
-    }
-    if (bodyInput) {
-      bodyInput.value = ''
-    }
-    document.querySelector('#producerPanel').classList.remove('panel-wrap-out')
+    resetProducerForm()
+    closePanel('producerPanel')
   }
 }
 
@@ -431,19 +403,9 @@ const sendProducerForm = (e) => {
  * @param {object} e - Event object
  */
 const hideProducer = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
-  const producerParams = [
-    '#producerIdField',
-    '#producerNameField',
-    '#producerRoutingKeyField'
-  ]
-  producerParams.forEach((p) => {
-    document.querySelector(p).value = ''
-  })
-  document.querySelector('#producerPublishTo').innerHTML = ''
-  document.querySelector('#producerErr').innerHTML = ''
-  document.querySelector('#producerPanel').classList.remove('panel-wrap-out')
+  stopEvent(e)
+  resetProducerForm()
+  closePanel('producerPanel')
 }
 
 /**
@@ -452,15 +414,15 @@ const hideProducer = (e) => {
  * @param {object} e - Event object
  */
 const deleteProducerForm = (e) => {
-  e.preventDefault()
-  e.stopPropagation()
+  stopEvent(e)
   globalThis.scene.removeActor(
     globalThis.scene.getIdInScene(
       document.querySelector('#producerIdField').value
     )
   )
   globalThis.scene.render()
-  document.querySelector('#producerPanel').classList.remove('panel-wrap-out')
+  resetProducerForm()
+  closePanel('producerPanel')
 }
 
 export {
@@ -470,6 +432,7 @@ export {
   hasCustomMessage,
   hideProducer,
   messagesMatch,
+  resetProducerForm,
   sendProducerForm,
   stripAutoHeaders
 }
